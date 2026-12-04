@@ -470,8 +470,8 @@ body {
 @keyframes spawn { from { transform: scale(0.8); opacity: .65; } to { transform: scale(1); opacity: 1; } }
 @keyframes merge { 0% { transform: scale(1); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
 
-.tile-2 { background: #fff; color: #000; }
-.tile-4 { background: #ede0c8; color: #000; }
+.tile-2 { background: #ffffff; color: #000000; }
+.tile-4 { background: #ede0c8; color: #000000; }
 .tile-8 { background: #f2b179; color: #f9f6f2; }
 .tile-16 { background: #f59563; color: #f9f6f2; }
 .tile-32 { background: #f67c5f; color: #f9f6f2; }
@@ -523,28 +523,28 @@ body {
 }
 
 .mini-tile {
-  width: 42px;
-  height: 42px;
-  min-width: 42px;
-  min-height: 42px;
-  flex: 0 0 42px;
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+  min-height: 52px;
+  flex: 0 0 52px;
   aspect-ratio: 1 / 1;
   box-sizing: border-box;
-  padding: 1px;
+  padding: 2px;
   border-radius: 10px;
   display: inline-grid;
   place-items: center;
   overflow: hidden;
   white-space: nowrap;
   font-family: 'Orbitron', sans-serif;
-  font-size: clamp(0.38rem, 0.62vw, 0.55rem);
+  font-size: clamp(0.62rem, 0.8vw, 0.76rem);
   letter-spacing: -0.06em;
   line-height: 1;
   color: #776e65;
 }
 
-.mini-tile.lvl-2 { background: #fff; color: #000; }
-.mini-tile.lvl-4 { background: #ede0c8; color: #000; }
+.mini-tile.lvl-2 { background: #ffffff; color: #000000; }
+.mini-tile.lvl-4 { background: #ede0c8; color: #000000; }
 .mini-tile.lvl-8 { background: #f2b179; color: #f9f6f2; }
 .mini-tile.lvl-16 { background: #f59563; color: #f9f6f2; }
 .mini-tile.lvl-32 { background: #f67c5f; color: #f9f6f2; }
@@ -903,7 +903,7 @@ body {
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
   .stat-level-card, .sound-card { grid-column: 1 / -1; }
   .legend-row { gap: 4px; }
-  .mini-tile { width: 36px; height: 36px; min-width: 36px; min-height: 36px; flex-basis: 36px; font-size: 0.46rem; }
+  .mini-tile { width: 46px; height: 46px; min-width: 46px; min-height: 46px; flex-basis: 46px; font-size: 0.66rem; }
   .footer { font-size: 0.6rem; padding: 4px 8px; }
   .footer-separator { display: none; }
   .footer-item { width: 100%; }
