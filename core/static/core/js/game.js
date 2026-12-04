@@ -35,6 +35,7 @@ let previousState = null;
 let touchStartX = 0;
 let touchStartY = 0;
 let hasWon = false;
+let winPromptPending = false;
 let isInputLocked = false;
 let isPaused = false;
 let sessionId = Math.random().toString(36).slice(2, 8).toUpperCase();
@@ -330,6 +331,7 @@ function saveState() {
     state,
     previousState,
     hasWon,
+    winPromptPending,
   };
 
   localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
@@ -376,10 +378,16 @@ function loadState() {
       };
     }
 
+    const normalizedHasWon = Boolean(parsed.hasWon) || findMaxTile(normalizedState.grid) >= 2048;
+
     return {
       state: normalizedState,
       previousState: normalizedPreviousState,
-      hasWon: Boolean(parsed.hasWon),
+      hasWon: normalizedHasWon,
+      winPromptPending:
+        typeof parsed.winPromptPending === 'boolean'
+          ? parsed.winPromptPending
+          : normalizedHasWon && !normalizedState.over,
     };
   } catch {
     return null;
@@ -502,17 +510,17 @@ function resolvePlayerNamePrompt(value) {
 }
 
 async function submitScoreToLeaderboard() {
-  if (!state || state.score <= 0) return;
+  if (!state || state.score <= 0) return 'skipped';
 
   const signature = buildScoreSignature();
 
   if (getLastSentScoreSignature() === signature) {
-    return;
+    return 'saved';
   }
 
   let playerName = await requestPlayerName('Player');
 
-  if (playerName === null) return;
+  if (playerName === null) return 'cancelled';
 
   playerName = playerName.trim();
 
@@ -544,8 +552,10 @@ async function submitScoreToLeaderboard() {
     setLastSentScoreSignature(signature);
     await loadLeaderboard();
     console.log('Score enviado al leaderboard');
+    return 'saved';
   } catch (error) {
     console.error('Error al enviar score:', error);
+    return 'error';
   }
 }
 
@@ -645,7 +655,15 @@ function updateHUD() {
 
   if (pauseBtn) {
     pauseBtn.textContent = isPaused ? 'Reanudar' : 'Pausar';
-    pauseBtn.disabled = state.over || isInputLocked;
+    pauseBtn.disabled = state.over || isInputLocked || winPromptPending;
+  }
+
+  if (newGameBtn) {
+    newGameBtn.disabled = winPromptPending;
+  }
+
+  if (restartBtn) {
+    restartBtn.disabled = winPromptPending;
   }
 
   if (state.over) {
@@ -703,6 +721,7 @@ function addRandomTile(grid, { playSound = false } = {}) {
 
 function buildFreshBoardState() {
   hasWon = false;
+  winPromptPending = false;
   previousState = null;
   state = createInitialState();
 
@@ -746,14 +765,15 @@ function restoreOrStart() {
     state = saved.state;
     previousState = saved.previousState;
     hasWon = saved.hasWon || findMaxTile(state.grid) >= 2048;
+    winPromptPending = saved.winPromptPending && hasWon;
     isPaused = false;
 
     hideOverlay();
 
-    if (state.over) {
-      showGameOver(false);
-    } else if (hasWon) {
+    if (winPromptPending) {
       showWin(false);
+    } else if (state.over) {
+      showGameOver(false);
     }
 
     syncAndRender();
@@ -939,7 +959,7 @@ function clearTransientFlags() {
 }
 
 function applyMove(direction) {
-  if (state.over || isInputLocked || isPaused) return;
+  if (state.over || isInputLocked || isPaused || winPromptPending) return;
 
   FX.resume();
 
@@ -986,16 +1006,20 @@ function applyMove(direction) {
 
   if (maxTile >= 2048 && !hasWon) {
     hasWon = true;
+    winPromptPending = true;
     showWin(true);
   }
 
   if (!hasAvailableMoves(state.grid)) {
     state.over = true;
-    showGameOver(true);
   }
 
   updateBestScore();
   syncAndRender();
+
+  if (state.over && !winPromptPending) {
+    showGameOver(true);
+  }
 
   window.setTimeout(() => {
     isInputLocked = false;
@@ -1006,13 +1030,14 @@ function applyMove(direction) {
 }
 
 function undoMove() {
-  if (!previousState || isInputLocked) return;
+  if (!previousState || isInputLocked || winPromptPending) return;
 
   FX.resume();
 
   state = cloneState(previousState);
   previousState = null;
   hasWon = findMaxTile(state.grid) >= 2048;
+  winPromptPending = false;
 
   hideOverlay();
   clearTransientFlags();
@@ -1112,23 +1137,50 @@ function hideOverlay() {
   overlayEl.classList.add('hidden');
 }
 
-function showWin(playSound = false) {
-  overlayActionEl.textContent = 'Jugar otra vez';
+function showWin(
+  playSound = false,
+  message = 'Llegaste a 2048. Podés seguir jugando y reventar el tablero todavía más.'
+) {
+  showOverlay('Objetivo cumplido', message, {
+    actionLabel: 'Jugar otra vez',
+    actionClass: 'primary',
+    showCancel: true,
+    cancelLabel: 'Continuar',
+    mode: 'win',
+    onConfirm: async () => {
+      const saveResult = await submitScoreToLeaderboard();
 
-  showOverlay(
-    'Objetivo cumplido',
-    'Llegaste a 2048. Podés seguir jugando y reventar el tablero todavía más.',
-    {
-      actionLabel: 'Jugar otra vez',
-      actionClass: 'primary',
-      mode: 'result',
-      onConfirm: () => startNewGame(),
-    }
-  );
+      if (saveResult === 'saved' || saveResult === 'skipped') {
+        startNewGame();
+        return;
+      }
+
+      if (saveResult === 'cancelled') {
+        showWin(false);
+        return;
+      }
+
+      showWin(
+        false,
+        'No se pudo guardar tu puntaje. Tu partida sigue intacta; intentá nuevamente o elegí Continuar.'
+      );
+    },
+  });
 
   if (playSound) {
     FX.win();
     triggerWinParticles();
+  }
+}
+
+function continueAfterWin() {
+  winPromptPending = false;
+  hideOverlay();
+  saveState();
+  updateHUD();
+
+  if (state.over) {
+    showGameOver(false);
   }
 }
 
@@ -1154,7 +1206,7 @@ function showGameOver(playSound = false) {
 }
 
 function togglePause() {
-  if (state.over || isInputLocked) return;
+  if (state.over || isInputLocked || winPromptPending) return;
 
   isPaused = !isPaused;
 
@@ -1195,7 +1247,7 @@ function confirmRestartCurrentGame() {
 }
 
 function handleKey(event) {
-  if (namePromptResolver) {
+  if (namePromptResolver || winPromptPending) {
     return;
   }
 
@@ -1321,6 +1373,11 @@ overlayActionEl.addEventListener('click', () => {
 
 if (overlayCancelEl) {
   overlayCancelEl.addEventListener('click', () => {
+    if (overlayMode === 'win') {
+      continueAfterWin();
+      return;
+    }
+
     if (isPaused) {
       showOverlay('Partida en pausa', 'El juego está detenido. Presioná "Reanudar" para continuar.', {
         actionLabel: 'Reanudar',
