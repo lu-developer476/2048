@@ -487,7 +487,7 @@ body {
 
 .tile-super {
   background: #8b5cf6;
-  color: #fff;
+  color: #ffd700;
 }
 
 .tile-super {
@@ -529,6 +529,7 @@ body {
   min-height: 42px;
   flex: 0 0 42px;
   aspect-ratio: 1 / 1;
+  box-sizing: border-box;
   padding: 1px;
   border-radius: 10px;
   display: inline-grid;
@@ -536,7 +537,7 @@ body {
   overflow: hidden;
   white-space: nowrap;
   font-family: 'Orbitron', sans-serif;
-  font-size: clamp(0.42rem, 0.7vw, 0.58rem);
+  font-size: clamp(0.38rem, 0.62vw, 0.55rem);
   letter-spacing: -0.06em;
   line-height: 1;
   color: #776e65;
@@ -553,6 +554,7 @@ body {
 .mini-tile.lvl-512,
 .mini-tile.lvl-1024,
 .mini-tile.lvl-2048 { background: #f59e0b; color: #fff; }
+.mini-tile.lvl-super { background: #8b5cf6; color: #ffd700; }
 
 .overlay {
   position: absolute;
