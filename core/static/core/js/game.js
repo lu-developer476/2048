@@ -1085,8 +1085,9 @@ function renderBoard() {
       tile.textContent = value;
       tile.style.left = `${gap + c * (cellSize + gap)}px`;
       tile.style.top = `${gap + r * (cellSize + gap)}px`;
-      tile.style.fontSize =
-        value >= 1024 ? '1.2rem' : value >= 128 ? '1.5rem' : '1.8rem';
+      const digitCount = String(value).length;
+      const fontScale = digitCount >= 5 ? 0.58 : digitCount === 4 ? 0.68 : digitCount === 3 ? 0.82 : digitCount === 2 ? 0.92 : 1;
+      tile.style.fontSize = `${Math.max(9, Math.min(cellSize * 0.36, 30) * fontScale)}px`;
 
       if (state.lastSpawn && state.lastSpawn.r === r && state.lastSpawn.c === c) {
         tile.classList.add('tile-spawn');
